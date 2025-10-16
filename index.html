@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>MINI COLLECTORS</title>
+  <meta name="description" content="Mini Collectors - Hot Wheels y autos coleccionables premium"/>
+
+  <style>
+    :root{
+      --bg:#F5F0E1;
+      --panel:#FFF9F2;
+      --card:#FFFFFF;
+      --text:#2C2C2C;
+      --muted:#555;
+      --accent:#B20000;
+      --accent2:#D4AF37;
+      --accent3:#FF8C42;
+      --link:#00496B;
+      --ok:#28a745;
+      --warn:#B20000;
+      --info:#00496B;
+      --border:#D4AF37;
+    }
+
+    *{box-sizing:border-box}
+    body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:20px}
+    header{background:var(--panel);padding:16px;border-radius:12px;margin-bottom:20px;border:2px solid var(--border)}
+    h1{margin:0 0 8px;color:var(--accent);font-weight:700;letter-spacing:1px}
+    p{margin:4px 0 0;color:var(--muted)}
+    select{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+    #productos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+    .producto{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+    .producto img{width:100%;height:220px;object-fit:cover;border-radius:8px;background:#eee}
+    .producto h3{margin:10px 0 4px;color:var(--accent3)}
+    .producto p{margin:0 0 10px;color:var(--text)}
+    .button{background:var(--accent);border:none;color:#fff;padding:10px;border-radius:8px;cursor:pointer;font-weight:600;transition:background .3s}
+    .button:hover{background:var(--accent3)}
+    .carrito{background:var(--panel);padding:18px;border-radius:12px;margin-top:26px;border:2px solid var(--border)}
+    #lista-carrito{list-style:none;padding:0;margin:10px 0 0}
+    #lista-carrito li{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+    .qty{display:flex;align-items:center;gap:6px}
+    .qty button{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:6px;padding:4px 8px;cursor:pointer}
+    .remove{background:var(--warn);color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer}
+    .totales p{margin:6px 0}.totales .total{font-size:18px;font-weight:bold;color:var(--accent)}
+    .acciones{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+    .vaciar{background:var(--warn);color:#fff;border:none;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .finalizar{background:var(--info);color:#fff;border:none;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .pago{margin-top:16px;background:var(--card);padding:12px;border-radius:10px;border:1px solid var(--border)}
+    .hint{background:#FFF4E6;border:1px dashed var(--border);padding:10px;border-radius:8px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header role="banner">
+    <h1>🚗 MINI COLLECTORS</h1>
+    <p>Autos Hot Wheels coleccionables premium</p>
+    <div class="filtros" role="region" aria-label="Filtros">
+      <label for="categoria">Filtrar por categoría:</label>
+      <select id="categoria" name="categoria">
+        <option value="todos">Todos</option>
+        <option value="Coleccionables">Coleccionables</option>
+      </select>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="productos" aria-live="polite" aria-busy="false"></section>
+
+    <section class="carrito" aria-label="Carrito de compras">
+      <h2>🛒 Carrito</h2>
+      <p><strong>Productos en carrito: <span id="cantidad-carrito">0</span></strong></p>
+      <ul id="lista-carrito"></ul>
+
+      <div class="totales">
+        <p>Subtotal: <strong id="subtotal-text">$0,00</strong></p>
+        <p>Descuento: <strong id="descuento-text">$0,00</strong></p>
+        <p>Impuestos: <strong id="impuestos-text">$0,00</strong></p>
+        <p class="total">Total: <strong id="total-text">$0,00</strong></p>
+      </div>
+
+      <div class="acciones">
+        <button id="btn-vaciar" class="vaciar" type="button">🧼 Vaciar</button>
+        <button id="btn-finalizar" class="finalizar" type="button">✅ Finalizar</button>
+      </div>
+
+      <div class="pago">
+        <h3>💳 Método de pago</h3>
+        <div id="paypal-button-container" style="margin-top:10px; display:none;"></div>
+        <p class="hint">⚠️ Para pruebas: usa PayPal sandbox (Client ID de pruebas).</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=COP&components=buttons"></script>
+
+  <script>
+    const MONEDA = 'COP';
+    const LOCALE = 'es-CO';
+    const TAX_RATE = 0.00;
+    const DESCUENTO = 0.00;
+
+    const productos = [
+      { id:1, nombre:"Ferrari F40", precio:35000, categoria:"Coleccionables", img:"https://mgminis.com/wp-content/uploads/2023/07/WhatsApp-Image-2023-07-12-at-16.51.47-7.jpeg" },
+      { id:2, nombre:"Shelby Cobra", precio:28000, categoria:"Coleccionables", img:"https://http2.mlstatic.com/D_NQ_NP_2X_817990-MCO78340169807_082024-F.webp" },
+      { id:3, nombre:"Ford GT 40", precio:60000, categoria:"Coleccionables", img:"https://m.media-amazon.com/images/I/81qfZyGtYCL._AC_SL1500_.jpg" },
+      { id:4, nombre:"Chevrolet Impala", precio:18000, categoria:"Coleccionables", img:"https://m.media-amazon.com/images/I/71LXFQ-79iL._AC_SL1500_.jpg" },
+      { id:5, nombre:"Mazda Miata MX-5", precio:22000, categoria:"Coleccionables", img:"https://toysmart.co/cdn/shop/files/118495_aac5069f-03ae-49f3-8c00-93e6f8003e2e_1800x1800.jpg?v=1722000253" }
+    ];
+
+    let carrito = new Map();
+    const el = {
+      contProds: document.getElementById('productos'),
+      lista: document.getElementById('lista-carrito'),
+      subtotal: document.getElementById('subtotal-text'),
+      impuestos: document.getElementById('impuestos-text'),
+      descuento: document.getElementById('descuento-text'),
+      total: document.getElementById('total-text'),
+      cantidad: document.getElementById('cantidad-carrito'),
+      select: document.getElementById('categoria'),
+      btnVaciar: document.getElementById('btn-vaciar'),
+      btnFinal: document.getElementById('btn-finalizar'),
+      paypal: document.getElementById('paypal-button-container')
+    };
+    const money = new Intl.NumberFormat(LOCALE,{style:'currency',currency:MONEDA});
+
+    function renderProductos(lista){
+      el.contProds.innerHTML = '';
+      lista.forEach(p=>{
+        const card = document.createElement('article');
+        card.className = 'producto';
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.nombre}">
+          <h3>${p.nombre}</h3>
+          <p>Precio: <strong>${money.format(p.precio)}</strong></p>
+          <button class="button" data-add="${p.id}">Agregar al carrito</button>`;
+        el.contProds.appendChild(card);
+      });
+    }
+
+    function filtrar(){
+      const sel = el.select.value;
+      const data = sel === 'todos' ? productos : productos.filter(p => p.categoria === sel);
+      renderProductos(data);
+      localStorage.setItem('filtro_categoria', sel);
+    }
+
+    function persist(){ localStorage.setItem('carrito', JSON.stringify(Array.from(carrito.entries()))); }
+    function load(){ const data = localStorage.getItem('carrito'); if (data) carrito = new Map(JSON.parse(data)); }
+
+    function totales(){
+      const subtotal = [...carrito.values()].reduce((a,i)=> a + i.precio*i.cantidad,0);
+      const total = subtotal;
+      const cantidad = [...carrito.values()].reduce((a,i)=> a + i.cantidad,0);
+      return {subtotal,total,cantidad};
+    }
+
+    function pintarCarrito(){
+      el.lista.innerHTML='';
+      carrito.forEach(it=>{
+        const li=document.createElement('li');
+        li.innerHTML=`
+          <span>${it.nombre} — ${money.format(it.precio)} x ${it.cantidad}</span>
+          <div class="qty">
+            <button data-dec="${it.id}">−</button>
+            <span>${it.cantidad}</span>
+            <button data-inc="${it.id}">+</button>
+            <button class="remove" data-del="${it.id}">❌</button>
+          </div>`;
+        el.lista.appendChild(li);
+      });
+      const {subtotal,total,cantidad}=totales();
+      el.subtotal.textContent=money.format(subtotal);
+      el.total.textContent=money.format(total);
+      el.cantidad.textContent=cantidad;
+      el.paypal.style.display=total>0?'block':'none';
+      renderPayPal(total);
+    }
+
+    function add(id){const p=productos.find(x=>x.id===id);if(!p)return;const it=carrito.get(id);if(it)it.cantidad++;else carrito.set(id,{...p,cantidad:1});persist();pintarCarrito();}
+    function dec(id){const it=carrito.get(id);if(!it)return;it.cantidad--;if(it.cantidad<=0)carrito.delete(id);persist();pintarCarrito();}
+    function del(id){carrito.delete(id);persist();pintarCarrito();}
+
+    function renderPayPal(total){
+      if(!window.paypal)return;
+      el.paypal.innerHTML='';
+      if(total<=0)return;
+      paypal.Buttons({
+        createOrder:(data,actions)=>actions.order.create({purchase_units:[{amount:{value:total.toFixed(2),currency_code:MONEDA}}]}),
+        onApprove:(data,actions)=>actions.order.capture().then(()=>{alert('Gracias por tu compra 🚗');carrito.clear();persist();pintarCarrito();})
+      }).render('#paypal-button-container');
+    }
+
+    document.addEventListener('click',e=>{
+      const addBtn=e.target.closest('[data-add]');if(addBtn)add(+addBtn.dataset.add);
+      const incBtn=e.target.closest('[data-inc]');if(incBtn)add(+incBtn.dataset.inc);
+      const decBtn=e.target.closest('[data-dec]');if(decBtn)dec(+decBtn.dataset.dec);
+      const delBtn=e.target.closest('[data-del]');if(delBtn)del(+delBtn.dataset.del);
+    });
+    el.select.addEventListener('change',filtrar);
+    el.btnVaciar.addEventListener('click',()=>{if(confirm('¿Vaciar carrito?')){carrito.clear();persist();pintarCarrito();}});
+    el.btnFinal.addEventListener('click',()=>{if(carrito.size===0)return alert('Carrito vacío.');alert('Compra simulada con éxito 🎉');carrito.clear();persist();pintarCarrito();});
+
+    (function init(){renderProductos(productos);load();pintarCarrito();})();
+  </script>
+</body>
+</html>
